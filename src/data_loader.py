@@ -15,57 +15,32 @@ import pandas as pd
 AdjacencyList = List[Tuple[np.ndarray, np.ndarray]]
 
 
-def load_movielens(
-    path: str = "data/ml-100k/u.data",
-) -> Tuple[np.ndarray, int, int, Dict[int, int], Dict[int, int]]:
+def load_split(
+    fold: int = 1,
+    data_dir: str = "data/ml-100k",
+) -> Tuple[np.ndarray, np.ndarray, int, int, Dict[int, int], Dict[int, int]]:
     """
-    Load MovieLens 100K ratings and remap raw IDs to contiguous 0-based indices.
+    Load an official MovieLens 100K 80/20 split (u{fold}.base and u{fold}.test).
 
     Parameters
     ----------
-    path : str
-        Path to the tab-separated `u.data` file containing columns:
-        (user_id, item_id, rating, timestamp).
-
-    Returns
-    -------
-    interactions : np.ndarray of shape (N, 3)
-        Each row is (user_idx, item_idx, rating) with 0-based integer indices.
-    num_users : int
-        Total number of unique users (m).
-    num_items : int
-        Total number of unique items (n).
-    user2idx : dict[int, int]
-        Mapping from raw MovieLens user_id to 0-based matrix row index.
-    item2idx : dict[int, int]
-        Mapping from raw MovieLens item_id to 0-based matrix column index.
-    """
-    return 
-
-
-def train_test_split(
-    interactions: np.ndarray,
-    test_ratio: float = 0.2,
-    seed: int = 42,
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Randomly split interactions into train and test arrays using a fixed seed.
-
-    Parameters
-    ----------
-    interactions : np.ndarray of shape (N, 3)
-        Array of (user_idx, item_idx, rating) rows.
-    test_ratio : float
-        Fraction of ratings reserved for testing (default: 0.2).
-    seed : int
-        Random seed for reproducible splits across hyperparameter sweeps.
+    fold : int
+        Split index in {1, 2, 3, 4, 5}.
+    data_dir : str
+        Directory containing the extracted MovieLens 100K files.
 
     Returns
     -------
     train_data : np.ndarray of shape (N_train, 3)
     test_data : np.ndarray of shape (N_test, 3)
+        Rows are (user_idx, item_idx, rating) using shared 0-based indices.
+    num_users : int
+    num_items : int
+    user2idx : dict[int, int]
+    item2idx : dict[int, int]
     """
     return 
+  
 
 
 def build_adjacency(
@@ -99,11 +74,9 @@ def build_adjacency(
 
 
 if __name__ == "__main__":
-    data, m, n, u2i, i2i = load_movielens()
-    train, test = train_test_split(data)
+    train, test, m, n, u2i, i2i = load_split()
     u_adj, i_adj = build_adjacency(train, m, n)
-
-    print(f"Users: {m}, Items: {n}, Total ratings: {len(data)}")
+    # print(f"Users: {m}, Items: {n}, Total ratings: {len(data)}")
     print(f"Train: {len(train)}, Test: {len(test)}")
     print(f"User 0 rated {len(u_adj[0][0])} movies in train.")
     print(f"Item 0 has {len(i_adj[0][0])} ratings in train.")
