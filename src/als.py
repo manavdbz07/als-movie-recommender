@@ -190,6 +190,7 @@ def predict_als(
     item_ratings: AdjacencyList,
     global_mean: float,
     item_means: Dict[int, float],
+    clip: bool= True
 ) -> np.ndarray:
     """
     Predict ratings for rows in data using P[u] . Q[i] when both viewer u
@@ -220,7 +221,10 @@ def predict_als(
         else:
             if len(item_ratings[item][0])>0: preds.append(item_means[item])
             else: preds.append(global_mean)
-    return np.array(preds,dtype=np.float64)
+    preds=np.array(preds,dtype=np.float64)
+    if clip:
+        preds_arr = np.clip(preds, 1.0, 5.0)
+    return preds
 
 if __name__ == "__main__":
     # 1. Exact 1D hand-update check:
