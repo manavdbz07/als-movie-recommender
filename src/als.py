@@ -11,8 +11,8 @@ minimizing regularized squared error strictly over observed ratings:
 from typing import Dict, List, Tuple
 import numpy as np
 
-# from src.data_loader import AdjacencyList
-from data_loader import AdjacencyList
+from src.data_loader import AdjacencyList
+# from data_loader import AdjacencyList
 
 def compute_objective(
     train_data: np.ndarray,
@@ -75,8 +75,17 @@ def update_user_factors(
     P_new : np.ndarray of shape (num_users, d)
         Updated viewer factor matrix.
     """
-    pass
-
+    num_users,d=P.shape
+    P_new=np.zeros((num_users,d),dtype=np.float64)
+    reg_identity=lam*(np.identity(d))
+    for u in range(num_users):
+        item_idx,ru=user_ratings[u]
+        if len(item_idx) == 0: continue
+        Qu=Q[item_idx]
+        A=Qu.T@Qu + reg_identity
+        b=Qu.T@ru
+        P_new[u]=np.linalg.solve(A,b)
+    return P_new
 
 def update_item_factors(
     P: np.ndarray,
@@ -104,7 +113,17 @@ def update_item_factors(
     Q_new : np.ndarray of shape (num_items, d)
         Updated film factor matrix.
     """
-    pass
+    num_items,d=Q.shape
+    Q_new=np.zeros((num_items,d),dtype=np.float64)
+    reg_identity=lam*(np.identity(d))
+    for i in range(num_items):
+        user_idx,ru=item_ratings[i]
+        if len(user_idx) == 0: continue
+        Pu=P[user_idx]
+        A=Pu.T@Pu + reg_identity
+        b=Pu.T@ru
+        Q_new[i]=np.linalg.solve(A,b)
+    return Q_new
 
 
 def train_als(
@@ -134,7 +153,7 @@ def train_als(
     item_ratings : AdjacencyList
     num_users : int
     num_items : int
-    d : int
+s    d : int
         Latent dimension.
     lam : float
         Regularization parameter (lambda > 0).
@@ -152,8 +171,16 @@ def train_als(
     obj_history : list[float]
         Length 1 + 2 * n_sweeps. Should be monotonically non-increasing.
     """
-    pass
-
+    rng = np.random.default_rng(seed)
+    P = rng.normal(loc=0.0, scale=init_scale, size=(num_users, d)) # mean = 0 , standard deviation = init_scale
+    Q = rng.normal(loc=0.0, scale=init_scale, size=(num_items, d))
+    obj_history=[compute_objective(train_data,P,Q,lam)]
+    for i in range(n_sweeps):
+        P=update_user_factors(P,Q,user_ratings,lam)
+        obj_history.append(compute_objective(train_data,P,Q,lam))
+        Q=update_item_factors(P,Q,item_ratings,lam)
+        obj_history.append(compute_objective(train_data,P,Q,lam))
+    return P,Q,obj_history
 
 def predict_als(
     data: np.ndarray,
@@ -186,7 +213,14 @@ def predict_als(
     -------
     preds : np.ndarray of shape (N,)
     """
-    pass
+    preds=[]
+    for user,item,rating in data:
+        user=int(user);item=int(item)
+        if len(user_ratings[user][0])>0 and len(item_ratings[item][0])>0: preds.append(P[user]@Q[item])
+        else:
+            if len(item_ratings[item][0])>0: preds.append(item_means[item])
+            else: preds.append(global_mean)
+    return np.array(preds,dtype=np.float64)
 
 
 if __name__ == "__main__":...
@@ -198,3 +232,85 @@ if __name__ == "__main__":...
     # 2. Toy incomplete matrix check:
     #    Run train_als on a tiny 4x4 incomplete table and assert
       #  obj_history[k+1] <= obj_history[k] + 1e-9 for every half-sweep k.
+if __name__ == "__main__":
+    # 1. Exact 1D hand-update check:
+    #    Q = [[1.0], [2.0]], ratings = [3.0, 5.0], lam = 1.0
+    #    (Q^T Q + lam) p = Q^T r  =>  (1^2 + 2^2 + 1) p = 1*3 + 2*5  =>  6p = 13
+    P_hand = np.zeros((2, 1), dtype=np.float64)
+    Q_hand = np.array([[1.0], [2.0]], dtype=np.float64)
+    u_adj_hand = [
+        (np.array([0, 1], dtype=np.int64), np.array([3.0, 5.0], dtype=np.float64)),
+        (np.array([], dtype=np.int64), np.array([], dtype=np.float64)),  # cold user
+    ]
+    P_hand_new = update_user_factors(P_hand, Q_hand, u_adj_hand, lam=1.0)
+    assert np.isclose(P_hand_new[0, 0], 13.0 / 6.0), f"Expected 13/6, got {P_hand_new[0, 0]}"
+    assert np.allclose(P_hand_new[1], [0.0]), "Cold-start user should stay zero"
+    print(f"Hand-update check passed: p_0 = {P_hand_new[0, 0]:.6f}")
+
+    # 2. Toy incomplete 4x4 matrix (user 3 and item 3 are cold-start / unseen)
+    toy_train = np.array([
+        [0, 0, 5.0],
+        [0, 1, 3.0],
+        [1, 0, 4.0],
+        [1, 1, 1.0],
+        [2, 0, 3.0],
+        [2, 2, 5.0],
+    ], dtype=np.float64)
+
+    num_users, num_items = 4, 4
+    user_ratings = [
+        (np.array([0, 1], dtype=np.int64), np.array([5.0, 3.0], dtype=np.float64)),
+        (np.array([0, 1], dtype=np.int64), np.array([4.0, 1.0], dtype=np.float64)),
+        (np.array([0, 2], dtype=np.int64), np.array([3.0, 5.0], dtype=np.float64)),
+        (np.array([], dtype=np.int64), np.array([], dtype=np.float64)),
+    ]
+    item_ratings = [
+        (np.array([0, 1, 2], dtype=np.int64), np.array([5.0, 4.0, 3.0], dtype=np.float64)),
+        (np.array([0, 1], dtype=np.int64), np.array([3.0, 1.0], dtype=np.float64)),
+        (np.array([2], dtype=np.int64), np.array([5.0], dtype=np.float64)),
+        (np.array([], dtype=np.int64), np.array([], dtype=np.float64)),
+    ]
+
+    # 3. Monotonic objective check across every half-sweep
+    P, Q, obj_history = train_als(
+        train_data=toy_train,
+        user_ratings=user_ratings,
+        item_ratings=item_ratings,
+        num_users=num_users,
+        num_items=num_items,
+        d=2,
+        lam=0.5,
+        n_sweeps=10,
+        seed=42,
+    )
+    assert len(obj_history) == 1 + 2 * 10
+    for k in range(len(obj_history) - 1):
+        assert obj_history[k + 1] <= obj_history[k] + 1e-9, (
+            f"Objective increased at half-sweep {k}: {obj_history[k]} -> {obj_history[k + 1]}"
+        )
+    assert np.allclose(P[3], 0.0) and np.allclose(Q[3], 0.0)
+    print(
+        f"Monotonicity check passed: {obj_history[0]:.4f} -> {obj_history[-1]:.4f} "
+        f"({len(obj_history)} entries)"
+    )
+
+    # 4. Prediction & cold-start fallback check (Warm-Warm, Warm-Cold, Cold-Warm, Cold-Cold)
+    global_mean = 3.5
+    item_means = {0: 4.0, 1: 2.0, 2: 5.0}
+    toy_test = np.array([
+        [2, 1, 2.0],  # Warm-Warm -> P[2] @ Q[1]
+        [0, 3, 4.0],  # Warm-Cold -> global_mean (3.5)
+        [3, 0, 5.0],  # Cold-Warm -> item_means[0] (4.0)
+        [3, 3, 3.0],  # Cold-Cold -> global_mean (3.5)
+    ], dtype=np.float64)
+
+    preds = predict_als(
+        toy_test, P, Q, user_ratings, item_ratings, global_mean, item_means
+    )
+    assert isinstance(preds, np.ndarray) and preds.shape == (4,)
+    assert np.isclose(preds[0], P[2] @ Q[1])
+    assert np.isclose(preds[1], 3.5)
+    assert np.isclose(preds[2], 4.0)
+    assert np.isclose(preds[3], 3.5)
+    print(f"Predict check passed: {preds}")
+    print("All toy ALS checks passed!")
