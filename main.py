@@ -54,7 +54,35 @@ def run_grid_search(
     best_lam : float
     results : list[dict[str, float]]
     """
-    pass
+    user_ratings,item_ratings=build_adjacency(train_split,num_users,num_items)
+    global_mean,item_means=fit_item_mean_baseline(train_split,num_items)
+    best_d = d_values[0]
+    best_lam = lam_values[0]
+    best_val_rmse = float("inf")
+    results: List[Dict[str, float]] = []
+    for d in d_values:
+        for lam in lam_values:
+            P,Q,obj_history=train_als(train_split,user_ratings,item_ratings,num_users,num_items,d,lam,n_sweeps,seed)
+            for k in range(len(obj_history) - 1):
+                assert obj_history[k + 1] <= obj_history[k] + 1e-9, (
+                    f"Objective increased for d={d}, lam={lam} at half-sweep {k}: "
+                    f"{obj_history[k]} -> {obj_history[k + 1]}"
+                )
+            preds=predict_als(val_split,P,Q,user_ratings,item_ratings,global_mean,item_means)
+            metrics=evaluate_predictions(val_split,preds,user_ratings,item_ratings)
+            val_rmse = metrics["rmse"]
+            results.append({
+                "d": float(d),
+                "lam": float(lam),
+                "val_rmse": val_rmse,
+                "final_obj": obj_history[-1]
+            })
+
+            if val_rmse < best_val_rmse:
+                best_val_rmse = val_rmse
+                best_d = d
+                best_lam = lam
+    return best_d, best_lam, results
 
 
 def run_final_evaluation(
@@ -84,16 +112,63 @@ def run_final_evaluation(
     obj_history : list[float]
         Objective history from the final ALS training run.
     """
-    pass
-
+    user_ratings,item_ratings=build_adjacency(base_data,num_users,num_items)
+    global_mean,item_means=fit_item_mean_baseline(base_data,num_items)
+    P,Q,obj_history=train_als(base_data,user_ratings,item_ratings,num_users,num_items,best_d,best_lam,n_sweeps,seed)
+    als_preds=predict_als(test_data,P,Q,user_ratings,item_ratings,global_mean,item_means)
+    als_metrics=evaluate_predictions(test_data,als_preds,user_ratings,item_ratings)
+    for k in range(len(obj_history) - 1):
+        assert obj_history[k + 1] <= obj_history[k] + 1e-9, (
+            f"Final ALS objective increased at half-sweep {k}: "
+            f"{obj_history[k]} -> {obj_history[k + 1]}"
+        )
+    global_preds = predict_global_mean(test_data, global_mean)
+    global_metrics = evaluate_predictions(test_data, global_preds, user_ratings, item_ratings)
+    item_preds = predict_item_mean(test_data, global_mean, item_means)
+    item_metrics = evaluate_predictions(test_data, item_preds, user_ratings, item_ratings)
+    all_metrics = {"global_mean": global_metrics,"item_mean": item_metrics,"als": als_metrics,}
+    return all_metrics, obj_history
 
 def print_results_table(
     all_metrics: Dict[str, Dict[str, float]],
 ) -> None:
     """
-    Pretty-print overall, warm-warm, and cold-start RMSE for each model.
+    Pretty-print overall, warm-warm, and cold-start RMSE (plus MAE)
+    for each model evaluated on the test split.
     """
-    pass
+    header = (
+        f"{'Model':<14} | {'RMSE':>8} | {'MAE':>8} | "
+        f"{'Warm RMSE':>10} | {'Cold RMSE':>10}"
+    )
+    divider = "-" * len(header)
+
+    print("\n" + divider)
+    print(header)
+    print(divider)
+
+    for model_name, metrics in all_metrics.items():
+        rmse = metrics["rmse"]
+        mae = metrics["mae"]
+        warm_rmse = (
+            f"{metrics['warm_rmse']:.4f}" if "warm_rmse" in metrics else "N/A"
+        )
+        cold_rmse = (
+            f"{metrics['cold_rmse']:.4f}" if "cold_rmse" in metrics else "N/A"
+        )
+        print(
+            f"{model_name:<14} | {rmse:>8.4f} | {mae:>8.4f} | "
+            f"{warm_rmse:>10} | {cold_rmse:>10}"
+        )
+
+    print(divider)
+
+    # Print warm/cold row counts once (same across all models)
+    sample = next(iter(all_metrics.values()), None)
+    if sample is not None:
+        n_total = int(sample.get("n_total", 0))
+        n_warm = int(sample.get("n_warm", 0))
+        n_cold = int(sample.get("n_cold", 0))
+        print(f"Rows: {n_total} total ({n_warm} warm-warm, {n_cold} cold-start)\n")
 
 
 def main() -> None:
@@ -101,22 +176,86 @@ def main() -> None:
     Configure hyperparameters and execute the full pipeline.
     """
     # 1. Config
-    #    fold = 1, data_dir = "data/", val_frac = 0.2, seed = 42
-    #    d_values = [2, 5, 10]
-    #    lam_values = [0.1, 1.0, 5.0, 10.0, 20.0]
-    #    n_sweeps = 20
+    fold =5
+    data_dir = "data/"
+    val_frac = 0.2
+    seed = 42
+    d_values = [2, 5, 10]
+    lam_values = [0.1, 1.0, 5.0, 10.0, 20.0]
+    n_sweeps = 20
 
     # 2. Load u1.base / u1.test and split u1.base into train_split / val_split
+    #    Adjust unpacking below if your load_split also returns ID maps.
+    base_data, test_data, num_users, num_items,user2idx, item2idx = load_split(data_dir=data_dir, fold=fold)
+    train_split, val_split = split_train_val(base_data, val_frac=val_frac, seed=seed)
 
-    # 3. Compute validation baseline RMSEs (gives a reference bar during tuning)
+    print(
+        f"Loaded fold {fold}: {num_users} users, {num_items} items | "
+        f"train={len(train_split)}, val={len(val_split)}, test={len(test_data)}"
+    )
 
-    # 4. Run run_grid_search and print best (best_d, best_lam)
+    # 3. Compute validation baseline RMSEs (reference bar during tuning)
+    train_u_adj, train_i_adj = build_adjacency(train_split, num_users, num_items)
+    val_global_mean, val_item_means = fit_item_mean_baseline(train_split, num_items)
 
-    # 5. Run run_final_evaluation on full u1.base -> u1.test
+    val_global_preds = predict_global_mean(val_split, val_global_mean)
+    val_item_preds = predict_item_mean(val_split, val_global_mean, val_item_means)
 
-    # 6. Print final comparison table (optional: plot obj_history with matplotlib)
-    pass
+    val_global_metrics = evaluate_predictions(
+        val_split, val_global_preds, train_u_adj, train_i_adj
+    )
+    val_item_metrics = evaluate_predictions(
+        val_split, val_item_preds, train_u_adj, train_i_adj
+    )
+
+    print("\nValidation baselines:")
+    print(f"  Global mean RMSE : {val_global_metrics['rmse']:.4f}")
+    print(f"  Film mean RMSE   : {val_item_metrics['rmse']:.4f}")
+
+    # 4. Run grid search on (train_split, val_split)
+    print("\nRunning grid search...")
+    best_d, best_lam, gs_results = run_grid_search(
+        train_split=train_split,
+        val_split=val_split,
+        num_users=num_users,
+        num_items=num_items,
+        d_values=d_values,
+        lam_values=lam_values,
+        n_sweeps=n_sweeps,
+        seed=seed,
+    )
+
+    print("\nGrid search results (val_rmse):")
+    for row in gs_results:
+        marker = " <-- best" if (row["d"] == best_d and row["lam"] == best_lam) else ""
+        print(
+            f"  d={int(row['d']):>2}, lam={row['lam']:>4.1f} | "
+            f"val_rmse={row['val_rmse']:.4f} | final_obj={row['final_obj']:.2f}{marker}"
+        )
+
+    print(f"\nSelected hyperparameters: best_d={best_d}, best_lam={best_lam}")
+
+    # 5. Retrain on full u1.base and evaluate on u1.test
+    all_metrics, obj_history = run_final_evaluation(
+        base_data=base_data,
+        test_data=test_data,
+        num_users=num_users,
+        num_items=num_items,
+        best_d=best_d,
+        best_lam=best_lam,
+        n_sweeps=n_sweeps,
+        seed=seed,
+    )
+
+    print(
+        f"Final ALS training objective: {obj_history[0]:.2f} -> {obj_history[-1]:.2f} "
+        f"({len(obj_history) - 1} half-sweeps)"
+    )
+
+    # 6. Print final comparison table on u1.test
+    print_results_table(all_metrics)
 
 
 if __name__ == "__main__":
-   main()
+    main()
+# 0.9359, 0.9324, 0.9244, 0.9257, 0.9286
