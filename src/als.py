@@ -222,16 +222,6 @@ def predict_als(
             else: preds.append(global_mean)
     return np.array(preds,dtype=np.float64)
 
-
-if __name__ == "__main__":...
-    # 1. Hand-update check:
-      #  Q = np.array([[1.0], [2.0]])
-      #  user_ratings = [(np.array([0, 1], dtype=np.int64), np.array([3.0, 5.0]))]
-    #    Call update_user_factors with lam=1.0 -> should return [[13/6]] (~2.1667).
-    #
-    # 2. Toy incomplete matrix check:
-    #    Run train_als on a tiny 4x4 incomplete table and assert
-      #  obj_history[k+1] <= obj_history[k] + 1e-9 for every half-sweep k.
 if __name__ == "__main__":
     # 1. Exact 1D hand-update check:
     #    Q = [[1.0], [2.0]], ratings = [3.0, 5.0], lam = 1.0

@@ -9,6 +9,7 @@ from typing import Dict
 import numpy as np
 
 from src.data_loader import AdjacencyList
+# from data_loader import AdjacencyList
 
 
 def compute_rmse(
@@ -84,13 +85,67 @@ def evaluate_predictions(
         - "cold_rmse" (if any cold-start rows exist)
         - "n_total", "n_warm", "n_cold"
     """
+    u_idx = data[:, 0].astype(np.int64)
+    i_idx = data[:, 1].astype(np.int64)
     rating=data[:,2]
     metrics={"rmse":compute_rmse(rating,preds),"mae":compute_mae(rating,preds)}
-
+    warm=np.array([len(user_ratings[u][0])>0 and len(item_ratings[i][0])>0 for u,i in zip(u_idx,i_idx)],dtype=bool)
+    cold=~warm
+    metrics["n_total"] = float(len(rating))
+    metrics["n_warm"] = float(np.sum(warm))
+    metrics["n_cold"] = float(np.sum(cold))
+    if np.any(warm): metrics["warm_rmse"] = compute_rmse(rating[warm], preds[warm])
+    if np.any(cold): metrics["cold_rmse"] = compute_rmse(rating[cold], preds[cold])
+    return metrics
 
 if __name__ == "__main__":
-    # Quick smoke test:
-    # 1. Pass y_true = [5.0, 3.0], y_pred = [4.0, 4.0] -> RMSE = 1.0, MAE = 1.0
-    # 2. Pass identical arrays -> RMSE = 0.0, MAE = 0.0
-    # 3. Verify evaluate_predictions on a small toy split with 1 cold row.
-    pass
+    # 1. Basic RMSE & MAE checks
+    y_true = np.array([5.0, 3.0], dtype=np.float64)
+    y_pred = np.array([4.0, 4.0], dtype=np.float64)
+    assert np.isclose(compute_rmse(y_true, y_pred), 1.0)
+    assert np.isclose(compute_mae(y_true, y_pred), 1.0)
+
+    assert np.isclose(compute_rmse(y_true, y_true), 0.0)
+    assert np.isclose(compute_mae(y_true, y_true), 0.0)
+    print("Basic RMSE & MAE checks passed.")
+
+    # 2. Mixed warm/cold toy check (user 1 and item 2 are cold-start)
+    user_ratings = [
+        (np.array([0, 1], dtype=np.int64), np.array([5.0, 3.0], dtype=np.float64)),
+        (np.array([], dtype=np.int64), np.array([], dtype=np.float64)),  # cold user
+    ]
+    item_ratings = [
+        (np.array([0], dtype=np.int64), np.array([5.0], dtype=np.float64)),
+        (np.array([0], dtype=np.int64), np.array([3.0], dtype=np.float64)),
+        (np.array([], dtype=np.int64), np.array([], dtype=np.float64)),  # cold item
+    ]
+
+    toy_data = np.array([
+        [0, 0, 5.0],  # warm-warm: err = 1.0
+        [0, 1, 3.0],  # warm-warm: err = 0.0
+        [0, 2, 4.0],  # warm-cold: err = 2.0
+        [1, 0, 2.0],  # cold-warm: err = 0.0
+    ], dtype=np.float64)
+    toy_preds = np.array([4.0, 3.0, 2.0, 2.0], dtype=np.float64)
+
+    metrics = evaluate_predictions(toy_data, toy_preds, user_ratings, item_ratings)
+    print("Mixed warm/cold metrics:", metrics)
+
+    assert metrics["n_total"] == 4.0
+    assert metrics["n_warm"] == 2.0
+    assert metrics["n_cold"] == 2.0
+    assert np.isclose(metrics["rmse"], np.sqrt(1.25))
+    assert np.isclose(metrics["mae"], 0.75)
+    assert np.isclose(metrics["warm_rmse"], np.sqrt(0.5))
+    assert np.isclose(metrics["cold_rmse"], np.sqrt(2.0))
+
+    # 3. All-warm check: cold_rmse should be absent (not NaN)
+    warm_only_data = toy_data[:2]
+    warm_only_preds = toy_preds[:2]
+    warm_metrics = evaluate_predictions(
+        warm_only_data, warm_only_preds, user_ratings, item_ratings
+    )
+    assert warm_metrics["n_cold"] == 0.0
+    assert "cold_rmse" not in warm_metrics
+    print("All-warm edge-case check passed.")
+    print("All evaluate.py checks passed!")
