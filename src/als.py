@@ -153,7 +153,7 @@ def train_als(
     item_ratings : AdjacencyList
     num_users : int
     num_items : int
-s    d : int
+    d : int
         Latent dimension.
     lam : float
         Regularization parameter (lambda > 0).
