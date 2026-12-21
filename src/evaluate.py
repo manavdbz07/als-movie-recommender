@@ -97,7 +97,36 @@ def evaluate_predictions(
     if np.any(warm): metrics["warm_rmse"] = compute_rmse(rating[warm], preds[warm])
     if np.any(cold): metrics["cold_rmse"] = compute_rmse(rating[cold], preds[cold])
     return metrics
+def evaluate_by_item_frequency(
+    data: np.ndarray,
+    preds: np.ndarray,
+    item_ratings,
+    low_thresh: int = 10,
+    high_thresh: int = 50,
+) -> Dict[str, Dict[str, float]]:
+    """
+    Break down RMSE by how many training ratings each film had.
+    Buckets: unseen (0), infrequent (1..low_thresh), medium, frequent (>high_thresh).
+    """
+    i_idx = data[:, 1].astype(np.int64)
+    y_true = data[:, 2]
+    counts = np.array([len(item_ratings[i][0]) for i in i_idx], dtype=np.int64)
 
+    buckets = {
+        "unseen (0)": counts == 0,
+        f"infrequent (1-{low_thresh})": (counts >= 1) & (counts <= low_thresh),
+        f"medium ({low_thresh + 1}-{high_thresh})": (counts > low_thresh) & (counts <= high_thresh),
+        f"frequent (>{high_thresh})": counts > high_thresh,
+    }
+
+    summary: Dict[str, Dict[str, float]] = {}
+    for name, mask in buckets.items():
+        if np.any(mask):
+            summary[name] = {
+                "n": float(np.sum(mask)),
+                "rmse": compute_rmse(y_true[mask], preds[mask]),
+            }
+    return summary
 if __name__ == "__main__":
     # 1. Basic RMSE & MAE checks
     y_true = np.array([5.0, 3.0], dtype=np.float64)
