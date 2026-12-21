@@ -9,3 +9,5 @@ Each sweep takes 10 gradient steps on users with movies fixed, then 10 steps on 
 Evaluation uses the matching .test file, clips predictions to 1–5 and uses the training mean for unseen users or movies. The results/free_gd/five_fold folder contains scores.csv and one directory per fold with the cost history and both vector tables. Zero rows for gaps in training IDs are placeholders.
 
 MovieLens 100K is provided by GroupLens. See ml-100k/README for terms and attribution.
+
+5 fold mean RMSE: 0.920331
