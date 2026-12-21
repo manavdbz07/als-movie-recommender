@@ -1,6 +1,6 @@
 # Recommending films by solving ridge problems
 
-**IIT Delhi · MTL103 / MTL2003 · Winter Project 12**  
+**IIT Delhi · MTL2003 · Winter Project 12**  
 Manav Sancheti
 
 Can a viewer’s ratings tell us more than a film’s average score? On the 20,000 ratings in MovieLens 100K’s `u1.test`, exact alternating least squares (ALS) reduced RMSE from **1.03341 to 0.93473**. That is a **9.55% reduction in RMSE**. The improvement was larger for films with fewer than 50 training ratings.
