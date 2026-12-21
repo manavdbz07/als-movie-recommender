@@ -176,7 +176,7 @@ def main() -> None:
     Configure hyperparameters and execute the full pipeline.
     """
     # 1. Config
-    fold =5
+    fold = 1
     data_dir = "data/"
     val_frac = 0.2
     seed = 42
@@ -258,4 +258,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-# 0.9359, 0.9324, 0.9244, 0.9257, 0.9286
+# 0.9347, 0.9314, 0.9234, 0.9247, 0.9277 Without clipping -> 0.92838

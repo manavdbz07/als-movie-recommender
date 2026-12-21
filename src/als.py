@@ -222,8 +222,7 @@ def predict_als(
             if len(item_ratings[item][0])>0: preds.append(item_means[item])
             else: preds.append(global_mean)
     preds=np.array(preds,dtype=np.float64)
-    if clip:
-        preds_arr = np.clip(preds, 1.0, 5.0)
+    if clip: preds = np.clip(preds, 1.0, 5.0)
     return preds
 
 if __name__ == "__main__":
