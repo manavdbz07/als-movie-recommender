@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-DIMENSIONS = 19
+DIMENSIONS = 7
 ROOT = Path(__file__).resolve().parent
 
 
@@ -52,7 +52,7 @@ def gradient_descent(target, fixed, groups, other_ids, ratings, lam, steps, sign
         target -= rate[:, None] * gradient
 
 
-def fit(users, movies, ratings, lam=0.125, tolerance=0.1, steps=10,
+def fit(users, movies, ratings, lam=0.12, tolerance=0.1, steps=10,
         max_sweeps=2000, seed=42, signed=False, fold=None):
     if lam < 0 or tolerance <= 0 or steps < 1 or max_sweeps < 1:
         raise ValueError("Use nonnegative lambda and positive tolerance, steps and sweep cap.")
@@ -139,7 +139,7 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "ml-100k")
-    parser.add_argument("--lam", type=float, default=0.125)
+    parser.add_argument("--lam", type=float, default=0.12)
     parser.add_argument("--tolerance", type=float, default=0.1)
     parser.add_argument("--steps", type=int, default=10, help="GD steps per half-sweep")
     parser.add_argument("--max-sweeps", type=int, default=2000)
