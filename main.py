@@ -170,7 +170,6 @@ def print_results_table(
         n_cold = int(sample.get("n_cold", 0))
         print(f"Rows: {n_total} total ({n_warm} warm-warm, {n_cold} cold-start)\n")
 
-
 def main() -> None:
     """
     Configure hyperparameters and execute the full pipeline.
@@ -254,7 +253,6 @@ def main() -> None:
 
     # 6. Print final comparison table on u1.test
     print_results_table(all_metrics)
-
 
 if __name__ == "__main__":
     main()
