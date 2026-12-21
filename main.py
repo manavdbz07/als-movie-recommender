@@ -359,3 +359,21 @@ if __name__ == "__main__":
         shared_hparams=args.shared_hparams,
         show_grids=args.show_grids,
     )
+# === Per-Fold Results ===
+#   u1 | d= 2 lam= 1.00 | val_base=1.0203 val_als=0.9272 | test_base=1.0334 test_als=0.9347 | few(<20)=1.0883 many=0.9214
+#   u2 | d= 2 lam= 2.00 | val_base=1.0145 val_als=0.9177 | test_base=1.0305 test_als=0.9303 | few(<20)=1.1194 many=0.9147
+#   u3 | d= 2 lam= 1.00 | val_base=1.0230 val_als=0.9314 | test_base=1.0197 test_als=0.9235 | few(<20)=1.1112 many=0.9088
+#   u4 | d= 2 lam= 1.00 | val_base=1.0344 val_als=0.9348 | test_base=1.0169 test_als=0.9242 | few(<20)=1.0884 many=0.9113
+#   u5 | d= 2 lam= 2.00 | val_base=1.0321 val_als=0.9379 | test_base=1.0223 test_als=0.9288 | few(<20)=1.1270 many=0.9129
+
+# Tuned lambdas per fold: {'u1': 1.0, 'u2': 2.0, 'u3': 1.0, 'u4': 1.0, 'u5': 2.0}
+
+# === Summary Across Folds ===
+#   Val Baseline RMSE: 1.0248 +/- 0.0083
+#   Val ALS RMSE     : 0.9298 +/- 0.0079
+#   Test Baseline    : 1.0246 +/- 0.0071
+#   Test ALS         : 0.9283 +/- 0.0046
+#   Few-rated ALS    : 1.1069 +/- 0.0178
+#   Few-rated Base   : 1.2486 +/- 0.0298
+#   Many-rated ALS   : 0.9138 +/- 0.0048
+#   Many-rated Base  : 1.0060 +/- 0.0046
