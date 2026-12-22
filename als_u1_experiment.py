@@ -9,14 +9,14 @@ import matplotlib.pyplot as plt
 # ============================================================
 
 train_data = pd.read_csv(
-    '/data/u1.base',
+    'data/u1.base',
     sep='\t',
     header=None,
     names=['user_id', 'movie_id', 'rating', 'timestamp']
 )
 
 test_data = pd.read_csv(
-    '/data/u1.test',
+    'data/u1.test',
     sep='\t',
     header=None,
     names=['user_id', 'movie_id', 'rating', 'timestamp']
