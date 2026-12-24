@@ -12,7 +12,7 @@ import genre_gd as model
 
 OUT = Path(__file__).parent
 DATA = Path(os.environ.get("MOVIELENS_DIR", "ml-100k"))
-D, LAM = 7, 0.12
+D, LAM = 5, 0.12
 
 
 def exact(target, fixed, groups, ids, ratings, lam, steps):
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     train, test = read("base"), read("test")
     methods = [("GD",model.gradient_descent),("Exact",exact)]
     with (OUT/"timing.csv").open("w",newline="") as out, (OUT/"trace.csv").open("w",newline="") as log:
-        writer, history = csv.writer(out),csv.writer(log)
+        writer, history = csv.writer(out, lineterminator="\n"),csv.writer(log, lineterminator="\n")
         writer.writerow(["method","repeat","sweeps","seconds","loss","rmse"])
         history.writerow(["method","repeat","sweep","seconds","loss"])
         for rep in (1,2,3):
@@ -103,4 +103,3 @@ if __name__ == "__main__":
                 history.writerows(trace)
                 out.flush()
             methods.reverse()
-

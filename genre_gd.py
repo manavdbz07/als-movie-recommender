@@ -137,13 +137,33 @@ def run(args):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Refit all five folds and the final model using saved validation scores by default.")
     parser.add_argument("--data", type=Path, default=ROOT / "ml-100k")
-    parser.add_argument("--lam", type=float, default=0.12)
+    parser.add_argument("--lam", type=float, help="Fixed-mode penalty (default 0.12)")
     parser.add_argument("--tolerance", type=float, default=0.1)
     parser.add_argument("--steps", type=int, default=10, help="GD steps per half-sweep")
     parser.add_argument("--max-sweeps", type=int, default=2000)
     parser.add_argument("--free", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--signed", action="store_true", help="Use r - p.T @ q directly (try --lam 0.6)")
-    run(parser.parse_args())
-
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fixed", action="store_true", help="Run the original fixed configuration")
+    mode.add_argument("--refit", action="store_true", help="Refit all five folds and the final model (default)")
+    mode.add_argument("--final-only", action="store_true", help="Train only the final model")
+    mode.add_argument("--nested", action="store_true",
+                        help="Select d and lambda independently inside each MovieLens base split")
+    parser.add_argument("--workers", type=int, default=6, help="Parallel nested CV workers")
+    args = parser.parse_args()
+    custom = (args.signed or args.free or args.lam is not None
+              or (args.tolerance, args.steps, args.max_sweeps) != (0.1, 10, 2000))
+    if args.lam is None:
+        args.lam = 0.12
+    if custom and (args.refit or args.nested or args.final_only):
+        parser.error("Nested CV uses the predefined grid and solver settings.")
+    if args.fixed or custom:
+        run(args)
+    else:
+        if args.workers < 1:
+            parser.error("--workers must be positive")
+        from investigation.nested import run_nested
+        run_nested(args.data, args.workers, refit=not args.nested,
+                   final_only=args.final_only)
