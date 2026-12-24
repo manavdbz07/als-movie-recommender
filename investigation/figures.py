@@ -54,15 +54,65 @@ def tuning():
     left.set(xticks=penalties, xlabel="Penalty λ", ylabel="Mean inner RMSE",
              title="Sensitivity to regularisation")
     left.legend(ncol=2)
-    best = errors.min(axis=1)
-    right.plot(dims, best, "o-", lw=2, color=GREEN)
-    for x, y in zip(dims, best):
-        right.annotate(f"{y:.5f}", (x, y), xytext=(0, -18 if x == 5 else 12), textcoords="offset points", ha="center")
-    right.margins(x=.14, y=.34)
-    right.ticklabel_format(axis="y", useOffset=False)
+    colors = [ORANGE, "#825597", GREEN, BLUE, "#697886"]
+    for lam, values, color in zip(penalties, errors.T, colors):
+        right.plot(dims, values, "o-", lw=2, color=color, label=f"λ = {lam:g}")
     right.set(xticks=dims, xlabel="Latent dimension d", ylabel="Mean inner RMSE",
-              title="Best average score at each dimension")
+              title="Sensitivity to dimension")
+    right.legend(ncol=2, loc="upper left", fontsize=10)
+    for ax in (left, right):
+        ax.set_ylim(errors.min() - .002, errors.max() + .003)
     save(fig, "tuning")
+
+    fig, ax = plt.subplots(figsize=(11, 3.9), layout="constrained")
+    heatmap(ax, errors, penalties, dims, "YlGnBu_r", ".5f")
+    ax.set(title="Mean inner RMSE  ·  darker is better", xlabel="Penalty λ",
+           ylabel="Latent dimension d")
+    for row in table("nested_outer"):
+        x = penalties.index(float(row["lambda"]))
+        y = dims.index(int(row["d"]))
+        ax.add_patch(plt.Rectangle((x-.48, y-.46), .96, .92,
+                                   fill=False, color="#FFBE55", lw=2.5))
+    save(fig, "grid")
+
+
+def heatmap(ax, values, columns, rows, palette, fmt):
+    ax.grid(False)
+    im = ax.imshow(values, aspect="auto", cmap=palette)
+    ax.set_xticks(range(len(columns)), columns)
+    ax.set_yticks(range(len(rows)), rows)
+    ax.tick_params(length=0, pad=8)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    for (y, x), value in np.ndenumerate(values):
+        rgb = im.cmap(im.norm(value))[:3]
+        color = "white" if np.dot(rgb, [.299, .587, .114]) < .54 else INK
+        ax.text(x, y, format(value, fmt), ha="center", va="center",
+                color=color, weight="bold", fontsize=11)
+
+
+def rating_errors(truth, predicted):
+    stars = np.arange(1, 6)
+    counts = np.zeros((5, 5), dtype=int)
+    rounded = np.floor(predicted + .5).astype(int)
+    np.add.at(counts, (truth - 1, rounded - 1), 1)
+    shares = counts / counts.sum(axis=1, keepdims=True)
+    means = [predicted[truth == v].mean() for v in stars]
+    fig, left, right = panels()
+    heatmap(left, shares, stars, stars, "GnBu", ".1%")
+    left.set(title="Predicted stars within each rating", xlabel="Rounded prediction",
+             ylabel="Actual stars")
+    right.plot(stars, stars, "--", color="#78889B", label="Exact agreement")
+    right.plot(stars, means, "o-", color=GREEN, lw=2.5, label="Mean prediction")
+    for x, y in zip(stars, means):
+        right.annotate(f"{y:.2f}", (x, y), xytext=(0, 12 if x <= 3 else -19),
+                       textcoords="offset points", ha="center", weight="bold")
+    right.set(title="Predictions move toward the middle", xticks=stars,
+              yticks=stars, xlabel="Actual stars", ylabel="Predicted stars")
+    right.margins(x=.09)
+    right.legend(loc="upper left")
+    print("Rounded prediction counts", counts)
+    save(fig, "ratings")
 
 
 def evaluation():
@@ -93,6 +143,7 @@ def evaluation():
         predicted.extend(pred)
         truth.extend(y)
     assert len(np.unique(np.vstack(pairs), axis=0)) == len(truth) == 100000
+    rating_errors(np.asarray(truth), np.asarray(predicted))
     print("MAE", np.mean(np.abs(np.subtract(predicted, truth))))
     print("By actual rating", [np.mean(np.array(predicted)[np.array(truth)==v]) for v in range(1,6)])
     cnt, film, gd = np.array(history).T

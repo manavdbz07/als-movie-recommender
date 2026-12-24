@@ -44,9 +44,13 @@ The outer mean estimates the fold-specific selection procedure. The final model 
 
 ## How much capacity helps?
 
-![Mean validation RMSE by penalty and best score for each latent dimension](figures/tuning.png)
+![Validation RMSE across all 20 dimension and penalty pairs](figures/grid.png)
 
-Each point on the left averages 25 inner validation scores. The right panel takes the lowest average for each dimension. Selection still happens separately within each outer fold.
+Each cell averages 25 inner validation scores across five outer splits. Gold outlines mark pairs chosen by at least one fold. **Five factors with λ = 0.12** had the lowest average (0.93146) and won three folds.
+
+![Validation RMSE as lambda varies for each dimension and as dimension varies for each lambda](figures/tuning.png)
+
+Read the left plot along a row of the heatmap, holding d fixed. The right plot follows a column, holding λ fixed. Both use the same RMSE scale.
 
 - **Dimension.** At λ = 0.12, moving from 2 to 5 factors improved validation RMSE from 0.93604 to 0.93146. At 10 factors it rose to 0.93526.
 - **Penalty.** At 10 factors, increasing λ from 0.075 to 0.14 lowered RMSE from 0.96000 to 0.93300. At 0.20 it climbed to 0.94425. Larger models benefited from stronger regularisation.
@@ -65,7 +69,13 @@ We pooled each rating’s single outer prediction and grouped it by the film’s
 
 Frequent films had the lowest error. Sparse films gained more because their averages rely on few observations. With one rating, ridge gives a unique update $q=rp/(\|p\|^2+\lambda)$, but one viewer supplies all the directional information.
 
-**Where it misses.** Mean absolute error was 0.732 stars. Predictions averaged 2.48 for actual one-star ratings and 3.91 for five-star ratings. The model pulls both extremes toward the middle.
+## Where the model misses
+
+![Share of rounded predictions by actual rating and mean continuous prediction versus actual rating](figures/ratings.png)
+
+Each heatmap row shows what the model predicted for one actual rating. Of the 21,201 five-star ratings, **69.9% rounded to four stars** and only **11.2% rounded to five**. At the other extreme, 78.8% of one-star ratings rounded to two or three. Only the heatmap uses rounded predictions.
+
+Mean absolute error was 0.732 stars. Predictions averaged 2.48 for actual one-star ratings and 3.91 for five-star ratings. The model pulls both extremes toward the middle.
 
 ## Model and convergence
 
