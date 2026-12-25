@@ -26,7 +26,7 @@ Lower RMSE indicates more accurate predictions.
 
 ### 1.1 Matrix factorization
 
-Let \(\Omega\) denote the set of observed user–film ratings. The model represents each user \(u\) by a latent vector \(p_u \in \mathbb{R}^d\) and each film \(i\) by a latent vector \(q_i \in \mathbb{R}^d\).
+Let $\Omega$ denote the set of observed user–film ratings. The model represents each user $u$ by a latent vector $p_u \in \mathbb{R}^d$ and each film $i$ by a latent vector $q_i \in \mathbb{R}^d$.
 
 The predicted rating is their dot product:
 
@@ -46,13 +46,13 @@ $$
 \right]
 $$
 
-Here, \(\lambda\) controls the strength of regularization, while \(d\) is the number of latent factors.
+Here, $\lambda$ controls the strength of regularization, while $d$ is the number of latent factors.
 
 ### 1.2 Alternating ridge-regression updates
 
 Optimizing all user and film factors simultaneously is difficult. ALS instead alternates between two simpler steps.
 
-**User update — hold film vectors fixed.** For each user \(u\), update:
+**User update — hold film vectors fixed.** For each user $u$, update:
 
 $$
 p_u =
@@ -64,7 +64,7 @@ p_u =
 \right)
 $$
 
-**Film update — hold user vectors fixed.** For each film \(i\), update:
+**Film update — hold user vectors fixed.** For each film $i$, update:
 
 $$
 q_i =
@@ -76,7 +76,7 @@ q_i =
 \right)
 $$
 
-In these expressions, \(I_u\) is the set of films rated by user \(u\), and \(U_i\) is the set of users who rated film \(i\). \(I_d\) is the \(d\times d\) identity matrix.
+In these expressions, $I_u$ is the set of films rated by user $u$, and $U_i$ is the set of users who rated film $i$. $I_d$ is the $d\times d$ identity matrix.
 
 The implementation solves the corresponding linear systems with `numpy.linalg.solve`; it does **not** explicitly calculate matrix inverses. One ALS sweep consists of a complete user update followed by a complete film update. A small synthetic example checks that the regularized objective does not increase after either block update.
 
@@ -87,8 +87,8 @@ The implementation solves the corresponding linear systems with `numpy.linalg.so
 | Dataset | MovieLens 100K |
 | Evaluation splits | Five official folds: `u1`–`u5` |
 | Validation split | 15% of each `.base` file, selected using a seeded NumPy permutation |
-| Latent dimension (\(d\)) | 2, 5, 10 |
-| Regularization (\(\lambda\)) | 0.05, 0.1, 0.5, 1, 2, 5, 10, 20 |
+| Latent dimension ($d$) | 2, 5, 10 |
+| Regularization ($\lambda$) | 0.05, 0.1, 0.5, 1, 2, 5, 10, 20 |
 | ALS training | 12 alternating sweeps |
 | Initialization | Random factors, standard deviation 0.05 |
 | Hyperparameter selection | Lowest validation RMSE, selected separately for each fold |
@@ -107,7 +107,7 @@ ALS predicts a rating using the dot product when both the user and film latent f
 
 The best hyperparameter pair for each fold is selected using that fold's validation split.
 
-| Fold | Best \(d\) | Best \(\lambda\) | Validation RMSE: baseline | Validation RMSE: ALS | Test RMSE: baseline | Test RMSE: ALS |
+| Fold | Best $d$ | Best $\lambda$ | Validation RMSE: baseline | Validation RMSE: ALS | Test RMSE: baseline | Test RMSE: ALS |
 |---|---:|---:|---:|---:|---:|---:|
 | u1 | 2 | 1 | 1.0203 | 0.9272 | 1.0334 | **0.9347** |
 | u2 | 2 | 2 | 1.0145 | 0.9177 | 1.0305 | **0.9303** |
@@ -116,7 +116,7 @@ The best hyperparameter pair for each fold is selected using that fold's validat
 | u5 | 2 | 2 | 1.0321 | 0.9379 | 1.0223 | **0.9288** |
 | **Mean ± sample SD** | — | — | **1.0248 ± 0.0083** | **0.9298 ± 0.0079** | **1.0246 ± 0.0071** | **0.9283 ± 0.0046** |
 
-The selected latent dimension is \(d=2\) for all five recorded folds. The selected regularization value is \(\lambda=1\) for folds u1, u3 and u4, and \(\lambda=2\) for folds u2 and u5.
+The selected latent dimension is $d=2$ for all five recorded folds. The selected regularization value is $\lambda=1$ for folds u1, u3 and u4, and $\lambda=2$ for folds u2 and u5.
 
 ![Test RMSE by fold](figures/test_rmse_by_fold.png)
 
