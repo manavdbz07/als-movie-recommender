@@ -11,7 +11,7 @@ Each implementation tuned on part of `u1.base`, refit on all 80,000 ratings and 
 
 | Implementation | Update rule | d | λ | Sweeps | Test RMSE |
 |---|---|---:|---:|---:|---:|
-| [Krishang](https://github.com/manavdbz07/als-movie-recommender/blob/krishang/investigation/refit.csv) | Alternating gradient descent, count-weighted ridge | 7 | 0.14 | 145 | **0.9225** |
+| [Krishang](https://github.com/manavdbz07/als-movie-recommender/blob/krishang/investigation/refit.csv) | Alternating gradient descent, count-weighted ridge | 5 | 0.12| 145 | **0.9225** |
 | [Manav](src/als.py) | Exact alternating least squares (ALS) | 2 | 1 | 20 | 0.9251 |
 | [Priyansh](https://github.com/manavdbz07/als-movie-recommender/tree/Priyansh-main) | Exact ALS with per-fold tuning | 2 | 1 | 12 | 0.9347 |
 
